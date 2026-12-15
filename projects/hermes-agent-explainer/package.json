@@ -1,0 +1,21 @@
+{
+  "name": "hermes-agent-explainer",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preview": "remotion still src/index.ts HermesExplainer out/previews/scene-1.png --frame=45",
+    "render": "remotion render src/index.ts HermesExplainer out/hermes-agent-explainer.mp4 --codec=h264 --crf=18"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.310",
+    "remotion": "4.0.310",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "@remotion/google-fonts": "4.0.310"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "typescript": "5.7.2"
+  }
+}
