@@ -1,0 +1,66 @@
+name: Hermes Agent Explainer
+
+on:
+  push:
+    branches: [hermes-agent-explainer, main]
+    paths:
+      - 'projects/hermes-agent-explainer/**'
+      - '.github/workflows/hermes-agent-explainer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hermes-agent-explainer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install system tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Generate voice and music
+        run: |
+          python -m pip install --upgrade pip edge-tts
+          cd projects/hermes-agent-explainer
+          python scripts/generate_audio.py
+      - name: Install Node dependencies
+        run: cd projects/hermes-agent-explainer && npm install
+      - name: Typecheck
+        run: cd projects/hermes-agent-explainer && npm run typecheck
+      - name: Render preview frames
+        run: |
+          cd projects/hermes-agent-explainer
+          mkdir -p out/previews
+          npx remotion still src/index.ts HermesExplainer out/previews/scene-1.png --frame=75
+          npx remotion still src/index.ts HermesExplainer out/previews/scene-2.png --frame=225
+          npx remotion still src/index.ts HermesExplainer out/previews/scene-3.png --frame=405
+          npx remotion still src/index.ts HermesExplainer out/previews/scene-4.png --frame=615
+          npx remotion still src/index.ts HermesExplainer out/previews/scene-5.png --frame=855
+          npx remotion still src/index.ts HermesExplainer out/previews/scene-6.png --frame=1095
+      - name: Render full MP4 after preview approval
+        if: hashFiles('projects/hermes-agent-explainer/APPROVED.txt') != ''
+        run: cd projects/hermes-agent-explainer && npm run render
+      - name: Upload previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: hermes-agent-preview
+          path: projects/hermes-agent-explainer/out/previews/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload final MP4
+        if: hashFiles('projects/hermes-agent-explainer/APPROVED.txt') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: hermes-agent-explainer-mp4
+          path: projects/hermes-agent-explainer/out/hermes-agent-explainer.mp4
+          if-no-files-found: error
+          retention-days: 14
